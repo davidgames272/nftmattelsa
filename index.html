@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Bonaventure — Tienda NFT Universitaria (Simulador)</title>
+<link rel="icon" href="data:;base64,iVBORw0KGgo=">
+<style>
+  /* --- Estilo inspirado en Mattelsa: limpio y espacioso --- */
+  :root{
+    --bg: #fbfdff;
+    --card: #ffffff;
+    --muted: #65707a;
+    --brand: #0b5968;      /* oscuro teal similar a Mattelsa */
+    --accent: #00a39a;     /* turquesa */
+    --glass: rgba(11,89,104,0.06);
+    --success: #047857;
+    --danger: #b91c1c;
+    --radius: 12px;
+    --shadow: 0 6px 18px rgba(12,40,50,0.06);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    color-scheme: light;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:linear-gradient(180deg,var(--bg),#f3f7f8);
+    color:#071428;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    padding:28px;
+  }
+  header{
+    display:flex;
+    gap:20px;
+    align-items:center;
+    margin-bottom:22px;
+  }
+  .logo{
+    width:56px;height:56px;border-radius:12px;
+    background:linear-gradient(135deg,var(--brand),var(--accent));
+    display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:20px;
+    box-shadow:var(--shadow);
+  }
+  header .title{
+    line-height:1;
+  }
+  header h1{margin:0;font-size:18px}
+  header p{margin:2px 0 0 0;color:var(--muted);font-size:13px}
+  main{display:grid;grid-template-columns: 1fr 360px; gap:20px; align-items:start;}
+  /* Left: tienda */
+  .shop{
+    display:flex;flex-direction:column;gap:18px;
+  }
+  .search-row{display:flex;gap:8px;align-items:center}
+  .search-row input, .search-row select{
+    padding:10px 12px;border-radius:10px;border:1px solid #e6eef0;background:transparent;font-size:14px;width:100%;
+  }
+  .actions{display:flex;gap:8px}
+  .btn{
+    background:var(--brand);color:#fff;padding:10px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:600;
+  }
+  .btn.ghost{background:#fff;color:var(--brand);border:1px solid rgba(11,89,104,0.12)}
+  .grid-nfts{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;
+  }
+  .card{
+    background:var(--card);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow);overflow:hidden;
+  }
+  .nft-img{
+    width:100%;height:220px;border-radius:10px;background:#f3f6f7;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  }
+  .nft-img img{width:100%;height:100%;object-fit:cover;display:block}
+  .meta{display:flex;align-items:center;justify-content:space-between;padding-top:10px}
+  .title-nft{font-weight:700}
+  .muted{color:var(--muted);font-size:13px}
+  .price{font-weight:700;color:var(--brand)}
+  .badge{padding:6px 8px;border-radius:999px;background:var(--glass);font-size:12px;color:var(--brand)}
+  .rarity{font-size:12px;padding:4px 8px;border-radius:8px;background:#fff;border:1px solid #eef6f6;color:var(--muted)}
+  .vip{background: linear-gradient(90deg,#ffe8d6,#fff6ea); border:1px solid #ffd8b8;color:#7a4b00;font-weight:700;padding:6px 8px;border-radius:10px}
+  /* Right: perfil */
+  .panel{
+    position:sticky;top:28px;background:var(--card);padding:16px;border-radius:12px;box-shadow:var(--shadow);
+  }
+  .profile-row{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+  .avatar{
+    width:64px;height:64px;border-radius:12px;background:#f3f6f7;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--brand);
+    font-size:20px;
+  }
+  .small{font-size:13px;color:var(--muted)}
+  .wallet-balance{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .pill{background:var(--glass);padding:6px 10px;border-radius:999px;font-size:13px;color:var(--brand)}
+  .list{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+  .list .item{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px;border-radius:10px;border:1px dashed #eef4f4}
+  .muted-2{color:#92a1a6;font-size:12px}
+  footer{margin-top:26px;color:var(--muted);font-size:13px;text-align:center}
+  /* Modal */
+  .modal-back{position:fixed;inset:0;background:rgba(6,11,14,0.35);display:none;align-items:center;justify-content:center;padding:20px;z-index:60}
+  .modal{background:#fff;padding:18px;border-radius:14px;max-width:900px;width:100%;box-shadow:0 20px 60px rgba(6,11,14,0.4);display:grid;grid-template-columns:420px 1fr;gap:18px}
+  .modal .big{height:360px;border-radius:10px;overflow:hidden;background:#f6fafb;display:flex;align-items:center;justify-content:center}
+  .modal .big img{width:100%;height:100%;object-fit:cover}
+  .close{background:#fff;border-radius:8px;padding:6px;border:1px solid #eef4f4;cursor:pointer}
+  /* responsive */
+  @media (max-width:980px){
+    main{grid-template-columns:1fr; padding-bottom:90px}
+    .modal{grid-template-columns:1fr}
+    .nft-img{height:180px}
+    .modal .big{height:260px}
+    .panel{position:relative}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">B</div>
+  <div class="title">
+    <h1>Bonaventure — Tienda NFT Universitaria</h1>
+    <p>Prendas digitales, accesos VIP y descuentos — Demo local sin conexión a blockchain</p>
+  </div>
+</header>
+
+<main>
+  <section class="shop">
+    <div class="card search-row" style="align-items:center">
+      <input id="searchInput" placeholder="Buscar prenda, colección, etiqueta..." />
+      <select id="filterRarity" style="max-width:160px">
+        <option value="">Todas las rarezas</option>
+        <option value="Común">Común</option>
+        <option value="Poco común">Poco común</option>
+        <option value="Raro">Raro</option>
+        <option value="VIP">VIP</option>
+      </select>
+      <div class="actions">
+        <button class="btn" id="btnMint">Mintear (profesor)</button>
+        <button class="btn ghost" id="btnReset">Reset demo</button>
+      </div>
+    </div>
+
+    <div id="collections" class="grid-nfts"></div>
+
+    <div style="display:flex;gap:10px;align-items:center;justify-content:center;margin-top:8px">
+      <span class="muted">Demo local · Guardado en <code>localStorage</code></span>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="profile-row">
+      <div class="avatar" id="userAvatar">A</div>
+      <div>
+        <div id="userName" style="font-weight:700">Estudiante Demo</div>
+        <div class="small" id="userId">ID: STD-000</div>
+        <div class="wallet-balance">
+          <div class="pill" id="balanceVal">UCoin: 250</div>
+          <button class="btn ghost" id="btnTopup" style="font-size:13px">Recargar +50</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-bottom:10px">
+      <select id="userSelect" style="flex:1;padding:8px;border-radius:8px;border:1px solid #eef4f4"></select>
+      <button class="btn ghost" id="btnAddUser">Añadir</button>
+    </div>
+
+    <div>
+      <div class="small" style="margin-bottom:6px">Credenciales / Medallas (otorgan VIP & descuentos)</div>
+      <div id="badges" class="list"></div>
+    </div>
+
+    <div style="margin-top:10px">
+      <div class="small">Inventario (NFTs digitales)</div>
+      <div id="inventory" class="list" style="margin-top:8px"></div>
+    </div>
+
+    <div style="margin-top:12px">
+      <button class="btn" id="btnExport">Exportar JSON</button>
+      <button class="btn ghost" id="btnImport">Importar JSON</button>
+    </div>
+
+    <div style="margin-top:10px">
+      <div class="muted-2">Notas:</div>
+      <ul style="margin:8px 0 0 18px;color:var(--muted);font-size:13px">
+        <li>Simulación local — no hay conexión a blockchain real.</li>
+        <li>Poseer una credencial académica (tipo <code>CRED</code>) otorga 20% de descuento y acceso VIP.</li>
+      </ul>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  Plantilla educativa — Universidad de San Buenaventura (demo). Personaliza imágenes y metadatos.
+</footer>
+
+<!-- Modal detalle NFT -->
+<div class="modal-back" id="modalBack">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div>
+      <div class="big" id="modalImage"><!-- img injected --></div>
+    </div>
+    <div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+        <div>
+          <div id="modalTitle" style="font-weight:800;font-size:18px">Nombre NFT</div>
+          <div class="muted" id="modalSub">Colección / rareza</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <div id="modalBadge" class="badge">Popular</div>
+          <button class="close" id="modalClose">Cerrar</button>
+        </div>
+      </div>
+
+      <div id="modalDesc" style="color:var(--muted);margin-bottom:12px">Descripción...</div>
+
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px">
+        <div style="font-weight:700;font-size:18px" id="modalPrice">UCoin 0</div>
+        <div class="muted">• Vendedores: Bonaventure</div>
+      </div>
+
+      <div style="display:flex;gap:8px">
+        <button class="btn" id="btnBuy">Comprar / Reclamar</button>
+        <button class="btn ghost" id="btnGift">Transferir (simulado)</button>
+        <button class="btn ghost" id="btnQR">Generar QR</button>
+      </div>
+
+      <hr style="margin:14px 0;border:none;border-top:1px solid #f0f6f6">
+
+      <div style="font-size:13px;color:var(--muted)">
+        <div><strong>Metadatos (JSON):</strong></div>
+        <pre id="metaJSON" style="background:#fbfcfd;padding:10px;border-radius:8px;max-height:160px;overflow:auto;font-size:12px"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ------------- Demo data & state (localStorage) ------------- */
+/*
+  Estructura principal en localStorage: KEY = 'bnv_sim_state_v1'
+  {
+    users: [{id,name,avatar,saldo,creds:[{id,type,label}], inventory:[{tokenId,metaHash,meta}] }],
+    catalog: [ {id,title,desc,image,dataPrice,rarity,isVIP,benefit} ]
+  }
+*/
+
+const LSK = 'bnv_sim_state_v1';
+
+const DEFAULTS = {
+  users: [
+    { id: 'STD-001', name: 'María López', avatar: 'ML', saldo: 250, creds: [ { id:'CRED-ENG-01', type:'CRED', label:'Medalla Ingeniería' } ], inventory: [] },
+    { id: 'STD-002', name: 'Carlos Ruiz', avatar: 'CR', saldo: 120, creds: [], inventory: [] },
+    { id: 'PROF-001', name: 'Prof. Camila', avatar: 'PC', saldo: 500, creds: [], inventory: [] }
+  ],
+  catalog: [
+    { id:'NFT-001', title:'Buzo Campus — Navy', desc:'Buzo digital pensado para avatar universitario. Ícono de identidad.', image:'https://images.unsplash.com/photo-1541099649105-f69ad21f3246?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=1', price: 80, rarity:'Común', isVIP:false },
+    { id:'NFT-002', title:'T-Shirt Retro', desc:'Camiseta retro edición limitada campus.', image:'https://images.unsplash.com/photo-1520975918907-7f216f6b5e04?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=2', price: 40, rarity:'Poco común', isVIP:false },
+    { id:'NFT-003', title:'Gorra Fundacional', desc:'Gorra VIP para eventos y encuentros.', image:'https://images.unsplash.com/photo-1520975918907-7f216f6b5e04?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=3', price: 125, rarity:'Raro', isVIP:true },
+    { id:'NFT-004', title:'Capa Ceremonial (VIP)', desc:'Capa digital para ceremonias y avatar de graduado. Requiere credencial CRED.', image:'https://images.unsplash.com/photo-1503341455253-b2e723bb3dbb?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=4', price: 300, rarity:'VIP', isVIP:true }
+  ]
+};
+
+/* ---------- Helpers: storage, uuid, sha256 ---------- */
+
+function saveState(state){ localStorage.setItem(LSK, JSON.stringify(state)); }
+function loadState(){
+  const raw = localStorage.getItem(LSK);
+  if(!raw) { saveState(DEFAULTS); return JSON.parse(JSON.stringify(DEFAULTS)); }
+  try { return JSON.parse(raw); } catch(e){ console.warn('state parse',e); saveState(DEFAULTS); return JSON.parse(JSON.stringify(DEFAULTS)); }
+}
+
+// UUID v4 simple
+function uuidv4(){ return 'xxxx-4xxx-yxxx-xxxx'.replace(/[xy]/g,c=>{ const r=Math.random()*16|0; const v=c=='x'?r:(r&0x3|0x8); return v.toString(16); }); }
+
+// SHA-256 hex for metadata fingerprint
+async function sha256Hex(str){
+  const enc = new TextEncoder().encode(str);
+  const buf = await crypto.subtle.digest('SHA-256', enc);
+  const arr = Array.from(new Uint8Array(buf));
+  return arr.map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+/* ---------- App state ---------- */
+let STATE = loadState();
+let CURRENT_USER_ID = STATE.users[0].id;
+
+/* ---------- DOM refs ---------- */
+const collectionsEl = document.getElementById('collections');
+const userSelect = document.getElementById('userSelect');
+const userNameEl = document.getElementById('userName');
+const userIdEl = document.getElementById('userId');
+const balanceVal = document.getElementById('balanceVal');
+const userAvatar = document.getElementById('userAvatar');
+const badgesEl = document.getElementById('badges');
+const inventoryEl = document.getElementById('inventory');
+const btnTopup = document.getElementById('btnTopup');
+const btnMint = document.getElementById('btnMint');
+const btnReset = document.getElementById('btnReset');
+const btnExport = document.getElementById('btnExport');
+const btnImport = document.getElementById('btnImport');
+const searchInput = document.getElementById('searchInput');
+const filterRarity = document.getElementById('filterRarity');
+
+/* ---------- Initialization & Render ---------- */
+
+function init(){
+  STATE = loadState();
+  if(!STATE.catalog || STATE.catalog.length===0) STATE = JSON.parse(JSON.stringify(DEFAULTS));
+  // ensure arrays exist
+  STATE.users = STATE.users || [];
+  STATE.catalog = STATE.catalog || [];
+
+  populateUserSelect();
+  renderCatalog();
+  renderProfile();
+}
+
+function populateUserSelect(){
+  userSelect.innerHTML = STATE.users.map(u=>`<option value="${u.id}">${u.name} (${u.id})</option>`).join('');
+  userSelect.value = CURRENT_USER_ID;
+}
+
+function getCurrentUser(){
+  return STATE.users.find(u=>u.id===CURRENT_USER_ID);
+}
+
+function renderProfile(){
+  const u = getCurrentUser();
+  userNameEl.textContent = u.name;
+  userIdEl.textContent = 'ID: ' + u.id;
+  balanceVal.textContent = 'UCoin: ' + u.saldo;
+  userAvatar.textContent = u.avatar;
+  // badges
+  badgesEl.innerHTML = u.creds.length ? u.creds.map(c=>`<div class="item"><div><strong>${c.label}</strong><div class="muted-2">${c.type}</div></div><div class="muted-2">${c.id}</div></div>`).join('') : `<div class="item muted-2">Sin credenciales.</div>`;
+  // inventory
+  inventoryEl.innerHTML = u.inventory.length ? u.inventory.map(i=>`<div class="item"><div style="display:flex;gap:8px;align-items:center"><img src="${i.meta.image}" style="width:44px;height:44px;border-radius:8px;object-fit:cover"/><div><strong style="font-size:14px">${i.meta.title}</strong><div class="muted-2" style="font-size:12px">${i.meta.rarity}</div></div></div><div style="text-align:right"><div style="font-size:12px;color:${i.meta.isVIP? '#7a4b00':'#65707a'}">${i.meta.isVIP? 'VIP':'—'}</div><div class="muted-2" style="font-size:12px">${i.tokenId.slice(0,8)}</div></div></div>`).join('') : `<div class="item muted-2">Cartera vacía.</div>`;
+}
+
+/* ---------- Catalog rendering & interactions ---------- */
+
+function renderCatalog(){
+  const q = searchInput.value.trim().toLowerCase();
+  const rar = filterRarity.value;
+  const list = STATE.catalog.filter(n=>{
+    if(rar && n.rarity !== rar) return false;
+    if(!q) return true;
+    return (n.title + ' ' + n.desc + ' ' + n.rarity).toLowerCase().includes(q);
+  });
+  collectionsEl.innerHTML = list.map(n => nftCardHtml(n)).join('');
+}
+
+function nftCardHtml(n){
+  const vipTag = n.isVIP ? `<div class="vip">VIP</div>` : `<div class="rarity">${n.rarity}</div>`;
+  return `
+    <div class="card">
+      <div class="nft-img" style="background-image:linear-gradient(0deg, rgba(255,255,255,0.6), rgba(255,255,255,0.0))">
+        <img src="${n.image}" alt="${escapeHtml(n.title)}" loading="lazy"/>
+      </div>
+      <div class="meta">
+        <div>
+          <div class="title-nft">${n.title}</div>
+          <div class="muted" style="font-size:13px">${n.desc}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="price">UC ${n.price}</div>
+          ${vipTag}
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn" onclick="openModal('${n.id}')">Ver</button>
+        <button class="btn ghost" onclick="quickBuy('${n.id}')">Reclamar</button>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------- Modal logic ---------- */
+
+const modalBack = document.getElementById('modalBack');
+const modalImage = document.getElementById('modalImage');
+const modalTitle = document.getElementById('modalTitle');
+const modalSub = document.getElementById('modalSub');
+const modalDesc = document.getElementById('modalDesc');
+const modalPrice = document.getElementById('modalPrice');
+const metaJSON = document.getElementById('metaJSON');
+const modalBadge = document.getElementById('modalBadge');
+let modalCurrent = null;
+
+function openModal(nftId){
+  const n = STATE.catalog.find(x=>x.id===nftId);
+  if(!n) return;
+  modalCurrent = n;
+  modalImage.innerHTML = `<img src="${n.image}" alt="${escapeHtml(n.title)}" />`;
+  modalTitle.textContent = n.title;
+  modalSub.textContent = `${n.rarity} • ${n.isVIP? 'Artículo VIP':''}`;
+  modalDesc.textContent = n.desc;
+  modalBadge.textContent = n.rarity;
+  modalPrice.textContent = 'UC ' + n.price;
+  metaJSON.textContent = JSON.stringify(n, null, 2);
+  modalBack.style.display = 'flex';
+}
+
+document.getElementById('modalClose').addEventListener('click', ()=>{ modalBack.style.display='none'; });
+modalBack.addEventListener('click', (e)=>{ if(e.target===modalBack) modalBack.style.display='none' });
+
+/* ---------- Purchase flow (simulado) ---------- */
+
+async function quickBuy(id){
+  const nft = STATE.catalog.find(x=>x.id===id);
+  if(!nft) return alert('Artículo no encontrado');
+  // open modal for clarity
+  openModal(id);
+  // direct attempt to buy
+  await attemptBuy(nft);
+}
+
+async function attemptBuy(nft){
+  const user = getCurrentUser();
+  // check VIP requirement
+  const hasCred = user.creds && user.creds.some(c=>c.type==='CRED');
+  if(nft.isVIP && !hasCred){
+    return alert('Este artículo es VIP: requiere una credencial (CRED). Consigue la credencial para comprar con descuento y acceso.');
+  }
+  // compute discount
+  const discount = hasCred ? 0.20 : 0.0; // 20% for holders
+  const finalPrice = Math.round(nft.price * (1-discount));
+  if(!confirm(`Comprar "${nft.title}" por UC ${finalPrice} ${discount? ' (descuento aplicado)':''}?`)) return;
+  if(user.saldo < finalPrice) return alert('Saldo insuficiente — recarga tu UCoin.');
+  // deduct & mint token
+  user.saldo -= finalPrice;
+  const tokenId = 'TOK-' + uuidv4();
+  // metadata to store
+  const meta = {
+    title: nft.title,
+    description: nft.desc,
+    image: nft.image,
+    rarity: nft.rarity,
+    isVIP: nft.isVIP,
+    createdAt: new Date().toISOString()
+  };
+  const metaStr = JSON.stringify(meta);
+  const metaHash = await sha256Hex(metaStr);
+  user.inventory.push({ tokenId, metaHash, meta });
+  // record simple tx-like log (not persisted separately here)
+  saveStateAndRefresh();
+  alert('Compra satisfactoria — NFT agregado a tu inventario.');
+  modalBack.style.display = 'none';
+}
+
+/* ---------- Utility: mint (docente) & add user ---------- */
+
+document.getElementById('btnMint').addEventListener('click', ()=>{
+  // mint (create) new catalog item (simulate teacher adding product)
+  const title = prompt('Título del NFT (p.ej. "Buzo Edición Limitada")');
+  if(!title) return;
+  const price = parseInt(prompt('Precio en UCoin (número)'),10) || 50;
+  const rarity = prompt('Rareza (Común / Poco común / Raro / VIP)','Poco común');
+  const isVIP = (rarity || '').toLowerCase().includes('vip') || confirm('¿Es artículo VIP?');
+  const image = prompt('URL imagen (puedes pegar una imagen de Unsplash o dejar vacío para placeholder)','https://images.unsplash.com/photo-1520975918907-7f216f6b5e04?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=5');
+  const id = 'NFT-' + (Math.random().toString(36).slice(2,8).toUpperCase());
+  STATE.catalog.push({ id, title, desc: 'Descripción rápida del artículo.', image: image || '', price, rarity: rarity || 'Común', isVIP });
+  saveStateAndRefresh();
+  alert('Artículo agregado al catálogo.');
+});
+
+document.getElementById('btnAddUser').addEventListener('click', ()=>{
+  const name = prompt('Nombre del nuevo usuario (estudiante/profesor)');
+  if(!name) return;
+  const id = prompt('ID (p.ej. STD-010)') || ('USR-' + Math.random().toString(36).slice(2,6).toUpperCase());
+  const avatar = name.split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();
+  STATE.users.push({ id, name, avatar, saldo:100, creds:[], inventory:[] });
+  saveStateAndRefresh();
+  populateUserSelect();
+  userSelect.value = id;
+  CURRENT_USER_ID = id;
+  renderProfile();
+});
+
+/* ---------- Other interactions ---------- */
+
+userSelect.addEventListener('change', (e)=>{ CURRENT_USER_ID = e.target.value; renderProfile(); });
+
+btnTopup.addEventListener('click', ()=>{
+  const u = getCurrentUser();
+  u.saldo += 50;
+  saveStateAndRefresh();
+});
+
+btnReset.addEventListener('click', ()=>{
+  if(!confirm('Resetear demo y restaurar datos por defecto?')) return;
+  localStorage.removeItem(LSK);
+  STATE = JSON.parse(JSON.stringify(DEFAULTS));
+  CURRENT_USER_ID = STATE.users[0].id;
+  saveStateAndRefresh();
+});
+
+/* ---------- Export / Import ---------- */
+
+btnExport.addEventListener('click', ()=>{
+  const blob = new Blob([JSON.stringify(STATE, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'bnv_demo_export.json'; a.click(); URL.revokeObjectURL(url);
+});
+
+btnImport.addEventListener('click', ()=>{
+  const input = document.createElement('input'); input.type='file'; input.accept='.json';
+  input.onchange = (ev)=>{
+    const file = ev.target.files[0];
+    const fr = new FileReader();
+    fr.onload = e=>{
+      try{
+        const parsed = JSON.parse(e.target.result);
+        if(parsed.users && parsed.catalog){ if(confirm('Reemplazar el estado actual con el archivo importado?')){ STATE = parsed; saveStateAndRefresh(); } }
+        else alert('Archivo no válido (esperado: {users,catalog})');
+      }catch(err){ alert('Error al leer JSON: ' + err.message); }
+    };
+    fr.readAsText(file);
+  };
+  input.click();
+});
+
+/* ---------- QR generation (data URL with metadata) ---------- */
+
+// Genera un "QR" minimal: crea un blob con JSON y lo convierte en data URL (si quieres, genera un QR real con librería externa)
+// Aquí devolvemos enlace data:application/json para que se pueda descargar/compartir
+document.getElementById('btnQR').addEventListener('click', ()=>{
+  const u = getCurrentUser();
+  const last = u.inventory[u.inventory.length-1];
+  if(!last) return alert('No hay NFT en inventario para generar QR.');
+  const data = {
+    tokenId: last.tokenId,
+    owner: u.id,
+    meta: last.meta,
+    metaHash: last.metaHash
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = `${last.tokenId}.json`; a.click(); URL.revokeObjectURL(url);
+  alert('Se generó archivo JSON (simula compartir / QR).');
+});
+
+/* ---------- Helpers: save & UI refresh ---------- */
+function saveStateAndRefresh(){ saveState(STATE); renderCatalog(); renderProfile(); populateUserSelect(); }
+
+/* ---------- Small UI: search & filter ---------- */
+searchInput.addEventListener('input', ()=> renderCatalog());
+filterRarity.addEventListener('change', ()=> renderCatalog());
+
+/* ---------- Utility: escapeHtml ---------- */
+function escapeHtml(str){ return String(str).replace(/[&<>"']/g, s=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[s])); }
+
+/* ---------- Init app ---------- */
+init();
+
+/* ---------- For demonstration: grant a cred via console (optional) ---------- */
+/* Example to grant a credential programmatically:
+   STATE.users[0].creds.push({id:'CRED-ART-01', type:'CRED', label:'Medalla Artes'});
+   saveStateAndRefresh();
+*/
+
+</script>
+</body>
+</html>
